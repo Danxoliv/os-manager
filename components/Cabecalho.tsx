@@ -26,7 +26,7 @@ export default function Cabecalho({ conta }: { conta: PapelConta | null }) {
             <Icone nome="caminhao" className="size-6" />
           </span>
           <p className="leading-tight">
-            <span className="block text-base font-semibold tracking-tight">OS Oficina</span>
+            <span className="block text-base font-semibold tracking-tight">OS Manager</span>
             <span className="block text-[11px] font-medium tracking-widest text-suave">TRANSPORTADORA EXEMPLO</span>
           </p>
         </div>

@@ -76,7 +76,7 @@ export default function Login() {
             <Icone nome="caminhao" className="size-10" />
           </span>
           <p className="text-xs font-medium tracking-widest text-suave">TRANSPORTADORA EXEMPLO</p>
-          <h1 className="titulo">{trocar ? "Crie a sua senha" : "OS Oficina"}</h1>
+          <h1 className="titulo">{trocar ? "Crie a sua senha" : "OS Manager"}</h1>
         </div>
         {trocar ? (
           <form key="trocar" onSubmit={trocarSenha} className="space-y-4">

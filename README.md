@@ -16,6 +16,23 @@ A OS passa a existir no app. A oficina marca os procedimentos feitos, escreve ob
 
 O fluxo real tem só dois estados: **Aberta -> Concluída**.
 
+## Telas
+
+Painel do gestor, com indicadores, filtros e o detalhe da OS pronto para copiar:
+
+![Painel do gestor com indicadores, lista de ordens e detalhe da OS](docs/painel.png)
+
+A oficina usa o celular para marcar os procedimentos, anotar o que encontrou e concluir:
+
+<p>
+  <img src="docs/oficina-lista.png" width="300" alt="Lista de OS abertas na oficina, com andamento e atrasos">
+  <img src="docs/oficina-os.png" width="300" alt="Procedimentos de uma OS, com observações e botão Marcar feito">
+</p>
+
+Assim que a oficina conclui, a OS aparece no painel sem recarregar a página:
+
+![Painel filtrado pelas OS concluídas](docs/concluida.png)
+
 ## Funcionalidades
 
 - **Importação de CSV do ERP** (gestor): sincroniza as OS em andamento e encerradas do relatório do ERP. Cria as novas, atualiza as abertas, fecha as que o ERP já encerrou e nunca reabre uma OS concluída na oficina. Também aceita o CSV de cadastro (placas e motoristas, descartando CPF).
@@ -53,6 +70,8 @@ cp .env.example .env.local   # preencha com os dados do seu projeto Firebase
 4. Crie um usuário: `node scripts/criar-usuario.mjs gestor@exemplo.com gestor` (papéis: `gestor`, `oficina`, `admin`). A senha temporária é exibida uma vez e trocada no primeiro acesso.
 5. `npm run dev` e abra http://localhost:3000
 
+Para ver o app com dados inventados, use um projeto Firebase com id terminado em `-demo`, defina `DEMO_SENHA` no `.env.local` e rode `node scripts/popular-demo.mjs --gravar`. Ele cria OS, histórico e os usuários `gestor@exemplo.com` e `oficina@exemplo.com`.
+
 Os scripts em `scripts/` operam sobre o banco do projeto configurado em `.env.local`; leia-os antes de rodar. Os de importação (`importar-abertas`, `importar-historico`, `abrir-andamento`) só gravam com `--gravar`.
 
 ## Testes
@@ -62,7 +81,3 @@ npm test
 ```
 
 Cobrem a leitura dos CSV (inclusive descarte de CPF), o plano de sincronização, o resumo do painel, os papéis e o texto copiado.
-
-## Telas
-
-As capturas de tela serão adicionadas em breve.
