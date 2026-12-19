@@ -1,0 +1,117 @@
+rules_version = '2';
+
+// Princípio: tudo negado por padrão. Só libera para usuário
+// logado, com e-mail verificado, sessão de menos de 12 h e presente em /acl.
+// /acl/{email} -> { role: "gestor" | "oficina" | "admin", mustChangePassword: bool }
+// A /acl só é escrita por script com conta de serviço (scripts/criar-usuario.mjs).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email is string;
+    }
+    function userEmail() {
+      return request.auth.token.email.lower();
+    }
+    function emailVerified() {
+      return request.auth.token.email_verified == true;
+    }
+    // Sessão expira 12h após o login (mesmo que o token seja renovado).
+    function sessionFresh() {
+      return request.auth.token.auth_time is int
+        && request.time < timestamp.value(request.auth.token.auth_time * 1000) + duration.value(12, 'h');
+    }
+    function aclPath() {
+      return /databases/$(database)/documents/acl/$(userEmail());
+    }
+    function papel(p) {
+      return signedIn() && emailVerified() && sessionFresh()
+        && exists(aclPath()) && get(aclPath()).data.role in [p, 'admin'];
+    }
+    function texto(v) {
+      return v is string && v.size() > 0 && v.size() <= 2000;
+    }
+
+    match /acl/{email} {
+      allow get: if signedIn() && emailVerified() && email == userEmail();
+      allow update: if signedIn() && emailVerified() && email == userEmail()
+        && resource.data.get('mustChangePassword', false) == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mustChangePassword'])
+        && request.resource.data.mustChangePassword == false;
+      allow list, create, delete: if false;
+    }
+
+    match /ordens_servico/{id} {
+      allow read: if papel('gestor') || papel('oficina');
+      allow create: if papel('gestor')
+        && request.resource.data.keys().hasOnly(['numero', 'placa', 'motorista', 'problema', 'status', 'aberta_em', 'concluida_em', 'servico_realizado',
+          'manutencao', 'entrada', 'previsao', 'km', 'carretas', 'classificacao', 'box', 'observacoes', 'itens'])
+        && request.resource.data.numero == getAfter(/databases/$(database)/documents/contadores/os).data.ultimo
+        && texto(request.resource.data.placa)
+        && texto(request.resource.data.motorista)
+        && texto(request.resource.data.problema)
+        && request.resource.data.status == 'aberta'
+        && request.resource.data.aberta_em == request.time
+        && request.resource.data.concluida_em == null
+        && request.resource.data.servico_realizado == null
+        && (!('itens' in request.resource.data) || (request.resource.data.itens is list
+          && request.resource.data.itens.size() >= 1 && request.resource.data.itens.size() <= 50))
+        && (!('carretas' in request.resource.data) || (request.resource.data.carretas is list && request.resource.data.carretas.size() <= 3))
+        && (!('km' in request.resource.data) || request.resource.data.km == null
+          || (request.resource.data.km is number && request.resource.data.km >= 0))
+        && (!('entrada' in request.resource.data) || request.resource.data.entrada is timestamp)
+        && (!('previsao' in request.resource.data) || request.resource.data.previsao == null || request.resource.data.previsao is timestamp)
+        && (!('manutencao' in request.resource.data) || request.resource.data.manutencao is string)
+        && (!('box' in request.resource.data) || request.resource.data.box is string)
+        && (!('observacoes' in request.resource.data) || request.resource.data.observacoes is string)
+        && (!('classificacao' in request.resource.data) || request.resource.data.classificacao is map);
+      // A oficina só mexe em OS aberta: marca itens feitos (hora do servidor) ou conclui, uma única vez, com a hora do servidor.
+      allow update: if papel('oficina')
+        && resource.data.status == 'aberta'
+        && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'servico_realizado', 'concluida_em'])
+            && request.resource.data.status == 'concluida'
+            && texto(request.resource.data.servico_realizado)
+            && request.resource.data.concluida_em == request.time)
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['itens', 'itens_feitos_em'])
+            && request.resource.data.itens is list
+            && request.resource.data.itens.size() == resource.data.itens.size()));
+      allow delete: if false;
+    }
+
+    match /contadores/os {
+      allow get: if papel('gestor');
+      allow create: if papel('gestor') && request.resource.data.keys().hasOnly(['ultimo'])
+        && request.resource.data.ultimo == 1;
+      allow update: if papel('gestor') && request.resource.data.keys().hasOnly(['ultimo'])
+        && request.resource.data.ultimo == resource.data.ultimo + 1;
+    }
+
+    // Gravados apenas pelo servidor (importação do CSV).
+    match /cadastros/{id} {
+      allow read: if papel('gestor');
+    }
+    match /resumos/{id} {
+      allow read: if papel('gestor');
+    }
+
+    // Ordens antigas do ERP (scripts/importar-historico.mjs).
+    match /historico/{id} {
+      allow read: if papel('gestor');
+    }
+
+    // Aparelhos que recebem push: cada um só o próprio.
+    match /dispositivos/{fid} {
+      allow get: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create, update: if papel('gestor')
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'atualizado_em'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == userEmail()
+        && request.resource.data.atualizado_em == request.time;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

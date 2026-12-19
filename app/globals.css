@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+/* Tema escuro grafite com um único destaque lima (ativo/primário), sempre com texto escuro sobre ele. */
+:root {
+  color-scheme: dark;
+  --fundo: #141518;
+  --superficie: #1c1d21;
+  --elevado: #26272c;
+  --borda: #2e3036;
+  --texto: #f2f3f5;
+  --suave: #8b8f98;
+  --lima: #c6f432;
+  --lima-escuro: #b3de22;
+  --tinta: #141518;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-fundo: var(--fundo);
+  --color-superficie: var(--superficie);
+  --color-elevado: var(--elevado);
+  --color-borda: var(--borda);
+  --color-texto: var(--texto);
+  --color-suave: var(--suave);
+  --color-lima: var(--lima);
+  --color-lima-escuro: var(--lima-escuro);
+  --color-tinta: var(--tinta);
+}
+
+body {
+  @apply bg-fundo font-sans text-texto antialiased;
+}
+
+@layer components {
+  .botao { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-borda bg-elevado px-4 py-2 text-sm font-semibold text-texto transition-colors hover:bg-borda disabled:cursor-not-allowed disabled:opacity-50; }
+  .botao-primario { @apply border-lima bg-lima text-tinta hover:bg-lima-escuro; }
+  .campo { @apply mt-1 block min-h-11 w-full rounded-2xl border border-borda bg-elevado px-4 py-2 text-base font-normal text-texto placeholder:text-suave; }
+  .rotulo { @apply block text-sm font-medium text-suave; }
+  .cartao { @apply rounded-3xl border border-borda bg-superficie p-4 sm:p-6; }
+  .pagina { @apply mx-auto w-full max-w-7xl space-y-6 p-3 pb-12 sm:p-6; }
+  .titulo { @apply text-3xl font-light tracking-tight text-texto sm:text-4xl; }
+}
+
+:focus-visible {
+  @apply outline-2 outline-offset-2 outline-lima;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
